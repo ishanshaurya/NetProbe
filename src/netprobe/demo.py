@@ -5,7 +5,6 @@ from __future__ import annotations
 import socketserver
 import ssl
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -13,10 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from netprobe.models import parse_target
-from netprobe.report.table import render, render_rich
-from netprobe.services.analyze import summarize
-from netprobe.services.diagnose import diagnose
-from netprobe.services.measure import measure
+from netprobe.report.table import emit
+from netprobe.services.probe import run_probe
 
 
 @dataclass(frozen=True)
@@ -122,22 +119,17 @@ def run_demo(runs: int, timeout: float) -> int:
         with SlowServer(DEMO_DELAYS, cert, key) as server:
             scheme = "https" if pair else "http"
             target = parse_target(f"{scheme}://localhost:{server.port}/")
-            results, failures = measure(target, runs, timeout, cafile=str(cert) if cert else None)
-    if not results:
-        print("demo failed:", *failures)
+            probe = run_probe(target, runs, timeout, cafile=str(cert) if cert else None)
+    if not probe.summary:
+        print("demo failed:", *probe.failures)
         return 1
-    summary = summarize(target, results, len(failures))
-    findings = diagnose(summary)
     d = DEMO_DELAYS
     print(f"Demo: local server with injected delays - tls +{d.tls * 1000:.0f}ms, "
           f"server +{d.server * 1000:.0f}ms, download +{d.download * 1000:.0f}ms")
     if not pair:
         print("(openssl not found: running over plain HTTP, tls delay not applicable)")
     print()
-    if sys.stdout.isatty():
-        render_rich(summary, findings)
-    else:
-        print(render(summary, findings))
-    found = summary.bottleneck.phase
+    emit(probe.summary, probe.findings)
+    found = probe.summary.bottleneck.phase
     print(f"\nground truth: ttfb | detected: {found} | {'MATCH' if found == 'ttfb' else 'MISMATCH'}")
     return 0 if found == "ttfb" else 1

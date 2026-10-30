@@ -1,3 +1,5 @@
+import sys
+
 from netprobe.services.analyze import Summary
 
 _BAR_WIDTH = 30
@@ -57,3 +59,11 @@ def render(summary: Summary, findings: list[str]) -> str:
         *(f"  - {finding}" for finding in findings),
     ]
     return "\n".join(lines)
+
+
+def emit(summary: Summary, findings: list[str], plain: bool = False) -> None:
+    """Colored table on a terminal, plain text when piped or forced."""
+    if plain or not sys.stdout.isatty():
+        print(render(summary, findings))
+    else:
+        render_rich(summary, findings)

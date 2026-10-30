@@ -7,10 +7,8 @@ from netprobe.demo import run_demo
 from netprobe.models import parse_target
 from netprobe.report.compare import compare, load_report
 from netprobe.report.export import to_csv, to_json
-from netprobe.report.table import render, render_rich
-from netprobe.services.analyze import summarize
-from netprobe.services.diagnose import diagnose
-from netprobe.services.measure import measure
+from netprobe.report.table import emit
+from netprobe.services.probe import run_probe
 
 
 def _positive_int(value: str) -> int:
@@ -56,20 +54,15 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as e:
         parser.error(str(e))
 
-    results, failures = measure(target, args.runs, args.timeout, args.cafile)
-    for failure in failures:
+    probe = run_probe(target, args.runs, args.timeout, args.cafile)
+    for failure in probe.failures:
         print(f"run failed: {failure}", file=sys.stderr)
-    if not results:
+    if not probe.summary:
         return 1
 
-    summary = summarize(target, results, len(failures))
-    findings = diagnose(summary)
-    if args.plain or not sys.stdout.isatty():
-        print(render(summary, findings))
-    else:
-        render_rich(summary, findings)
+    emit(probe.summary, probe.findings, args.plain)
     if args.json:
-        args.json.write_text(to_json(summary, results, args.runs, args.timeout))
+        args.json.write_text(to_json(probe.summary, probe.results, args.runs, args.timeout))
     if args.csv:
-        args.csv.write_text(to_csv(results))
+        args.csv.write_text(to_csv(probe.results))
     return 0
