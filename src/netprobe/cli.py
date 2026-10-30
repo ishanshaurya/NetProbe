@@ -5,6 +5,7 @@ from pathlib import Path
 from netprobe import __version__
 from netprobe.demo import run_demo
 from netprobe.models import parse_target
+from netprobe.report.compare import compare, load_report
 from netprobe.report.export import to_csv, to_json
 from netprobe.report.table import render, render_rich
 from netprobe.services.analyze import summarize
@@ -31,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", type=Path, metavar="PATH", help="write full JSON report")
     p.add_argument("--csv", type=Path, metavar="PATH", help="write per-run CSV")
     p.add_argument("--plain", action="store_true", help="plain text output (default when not a terminal)")
+    p.add_argument("--compare", nargs=2, type=Path, metavar=("BEFORE", "AFTER"), help="compare two JSON reports and exit")
     p.add_argument("--demo", action="store_true", help="probe a local server with known injected delays")
     p.add_argument("--version", action="version", version=f"netprobe {__version__}")
     return p
@@ -39,6 +41,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.compare:
+        try:
+            print(compare(*(load_report(path) for path in args.compare)))
+        except (OSError, ValueError) as e:
+            parser.error(str(e))
+        return 0
     if args.demo:
         return run_demo(args.runs, args.timeout)
     if not args.url:

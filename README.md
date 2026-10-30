@@ -63,6 +63,7 @@ In a terminal you get colored bars instead: red for the bottleneck, yellow for a
 | `--cafile ca.pem` | trust only this CA bundle, for private CAs and self-signed servers |
 | `--json report.json` | full report: settings, OS, Python version, every raw run |
 | `--csv runs.csv` | one row per run |
+| `--compare before.json after.json` | compare two saved reports phase by phase and exit |
 | `--plain` | no colors |
 | `--demo` | probe a local server with known delays |
 
@@ -87,7 +88,7 @@ uv run netprobe https://us.yoursite.com -n 10
 
 If `tcp` differs a lot, that's distance. If `tcp` matches but `ttfb` doesn't, one region's backend is slower.
 
-**Before and after a fix.** Save a JSON report, ship your change (cache, CDN, upgraded TLS), save a second one, and compare `total_median_ms` and the per-phase medians. A CI job can fail a build when the total regresses.
+**Before and after a fix.** Save a JSON report, ship your change (cache, CDN, upgraded TLS), save a second one, then run `uv run netprobe --compare before.json after.json`. It prints each phase's median change, ignores differences under 10% or 2 ms as noise, and says whether the bottleneck moved.
 
 **Finding out which endpoint is the slow one.** Probe the heavy API route and a static file on the same host. If only the route has a big `ttfb`, the host is fine and the code behind that route is the problem.
 
