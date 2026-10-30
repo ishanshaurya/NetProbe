@@ -15,6 +15,7 @@ from pathlib import Path
 from netprobe.models import parse_target
 from netprobe.report.table import render, render_rich
 from netprobe.services.analyze import summarize
+from netprobe.services.diagnose import diagnose
 from netprobe.services.measure import measure
 
 
@@ -126,6 +127,7 @@ def run_demo(runs: int, timeout: float) -> int:
         print("demo failed:", *failures)
         return 1
     summary = summarize(target, results, len(failures))
+    findings = diagnose(summary)
     d = DEMO_DELAYS
     print(f"Demo: local server with injected delays - tls +{d.tls * 1000:.0f}ms, "
           f"server +{d.server * 1000:.0f}ms, download +{d.download * 1000:.0f}ms")
@@ -133,9 +135,9 @@ def run_demo(runs: int, timeout: float) -> int:
         print("(openssl not found: running over plain HTTP, tls delay not applicable)")
     print()
     if sys.stdout.isatty():
-        render_rich(summary)
+        render_rich(summary, findings)
     else:
-        print(render(summary))
+        print(render(summary, findings))
     found = summary.bottleneck.phase
     print(f"\nground truth: ttfb | detected: {found} | {'MATCH' if found == 'ttfb' else 'MISMATCH'}")
     return 0 if found == "ttfb" else 1

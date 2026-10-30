@@ -8,6 +8,7 @@ from netprobe.models import parse_target
 from netprobe.report.export import to_csv, to_json
 from netprobe.report.table import render, render_rich
 from netprobe.services.analyze import summarize
+from netprobe.services.diagnose import diagnose
 from netprobe.services.measure import measure
 
 
@@ -54,10 +55,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     summary = summarize(target, results, len(failures))
+    findings = diagnose(summary)
     if args.plain or not sys.stdout.isatty():
-        print(render(summary))
+        print(render(summary, findings))
     else:
-        render_rich(summary)
+        render_rich(summary, findings)
     if args.json:
         args.json.write_text(to_json(summary, results, args.runs, args.timeout))
     if args.csv:

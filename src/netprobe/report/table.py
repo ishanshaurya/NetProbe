@@ -3,16 +3,8 @@ from netprobe.services.analyze import Summary
 _BAR_WIDTH = 30
 _RICH_BAR_WIDTH = 20
 
-_HINTS = {
-    "dns": "slow resolver or no caching - try a faster DNS server, longer TTLs, or dns-prefetch",
-    "tcp": "high network round-trip to the server - use a closer region or a CDN",
-    "tls": "slow handshake - enable TLS 1.3, session resumption, OCSP stapling",
-    "ttfb": "slow server-side processing - profile the backend/DB, add caching",
-    "download": "large payload or low bandwidth - compress, trim the response, use a CDN",
-}
 
-
-def render_rich(summary: Summary) -> None:
+def render_rich(summary: Summary, findings: list[str]) -> None:
     """Colored table: bottleneck bar red, phases over 20% yellow, the rest green."""
     from rich.console import Console
     from rich.table import Table
@@ -37,10 +29,12 @@ def render_rich(summary: Summary) -> None:
     console.print(table)
     b = summary.bottleneck
     console.print(f"total (median of runs): [bold]{summary.total_median:.1f} ms[/bold]")
-    console.print(f"bottleneck: [bold red]{b.phase}[/bold red] ({b.share:.0f}% of total) - {_HINTS[b.phase]}")
+    console.print(f"bottleneck: [bold red]{b.phase}[/bold red] ({b.share:.0f}% of total)")
+    for finding in findings:
+        console.print(f"  - {finding}", markup=False)
 
 
-def render(summary: Summary) -> str:
+def render(summary: Summary, findings: list[str]) -> str:
     t = summary.target
     lines = [
         f"NetProbe  {t.url}  ({summary.ok} ok, {summary.failed} failed)",
@@ -59,6 +53,7 @@ def render(summary: Summary) -> str:
     lines += [
         "",
         f"total (median of runs): {summary.total_median:.1f} ms",
-        f"bottleneck: {b.phase} ({b.share:.0f}% of total) - {_HINTS[b.phase]}",
+        f"bottleneck: {b.phase} ({b.share:.0f}% of total)",
+        *(f"  - {finding}" for finding in findings),
     ]
     return "\n".join(lines)
